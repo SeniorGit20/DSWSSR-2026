@@ -1,79 +1,64 @@
-//bibloteca file stream
-import fs from 'node:fs'
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-//bibloteca de rutas
-import path from 'node:path'
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
-//importando hbs
-//importando el template engine Handlebars
-import hbs from 'hbs'
+/**
+ * Helper para Handlebars que genera las etiquetas de Vite
+ * En desarrollo: conecta al servidor de Vite
+ * En producción: usa los archivos compilados del manifest
+ */
+export function viteAssets() {
+  const isDev = process.env.NODE_ENV !== "production";
+  const viteDevServer = process.env.VITE_DEV_SERVER || "http://localhost:5173";
 
-//imports para crear Dirname
-import { fileURLToPath } from 'node:url';
-import { dirname } from 'node:path';
+  if (isDev) {
+    // En desarrollo, cargamos directamente desde Vite dev server
+    // Como root es 'src', main.js está en la raíz del servidor Vite
+    return `
+    <script type="module" src="${viteDevServer}/@vite/client"></script>
+    <script type="module" src="${viteDevServer}/main.js"></script>
+    `;
+  }
 
-//creando las variables de rutas
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
+  // En producción, leemos el manifest y generamos las etiquetas
+  const manifestPath = path.join(__dirname, "..", "..", "dist", ".vite", "manifest.json");
 
-/*
-*Helper para Handlebars que genera las etiquetas de Vite
-EN DESARROLLO: Conecta al servidor de desarrollo de Vite
-EN PRODUCCION: Usa los compilados de Vite
-*/
+  if (!fs.existsSync(manifestPath)) {
+    console.warn('Vite manifest not found. Run "npm run build" first.');
+    return "";
+  }
 
-export function viteAssets(){
-    //Obtener modo de ejecucion
-    const isDev = process.env.NODE_ENV !== 'production'
-    //rescatanco url del servidor de desarrollo
-    const viteDevServer = process.env.VITE_DEV_SERVER || 'http://localhost:5173'
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf-8"));
+  const mainEntry = manifest["main.js"];
 
-    if(isDev){
-        //en desarrollo cargamos los archivos del forntend directamente del servidor de 
-        // desarollo de vite
-        return `
-        <script type="module" src="${viteDevServer}/@vite/client"></script>
-        <script type="module" src="${viteDevServer}/main.js"></script>
-        `
-    }
-    //en produccion leemos el manifest y generamos las etiquetas finales de produccion
-    const manifestPath = path.join(__dirname, '..', '..', 'dist', '.vite', 'manifest.json') 
+  if (!mainEntry) {
+    console.warn("Main entry not found in Vite manifest.");
+    return "";
+  }
 
-    //si no existe lanzamos una alerta
-    if(!fs.existsSync(manifestPath)){
-        console.warn("Vite manifest not found, Run 'npm run build' ")
-        return ''
-    }
+  let tags = "";
 
-    //leyendo y parseando a JSON el archivo de manifiesto quwe genera vite en la compilacion
-    //de los archivos del fron-end
-    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'))
-    const mainEntry = manifest["main.js"] || manifest["index.html"] || Object.values(manifest).find(entry => entry.isEntry)
-    
-    //guarda el main.js
-    if(!mainEntry){
-        console.warn('El archivo main.js no esta disposnible en el manisfiseto de Vite.')
-        return ''
-    }
+  // CSS files
+  if (mainEntry.css) {
+    mainEntry.css.forEach((cssFile) => {
+      tags += `<link rel="stylesheet" href="/${cssFile}">\n    `;
+    });
+  }
 
-    let tags = ''
-    
-    //CSS files
-    if(mainEntry.css){
-        mainEntry.css.forEach(cssFile => {
-            tags += `<link rel='stylesheet' href='/${cssFile}'>\n`
-        });
-    }
+  // JS file
+  tags += `<script type="module" src="/${mainEntry.file}"></script>`;
 
-    //JS files
-    tags += `<script type="module" src="/${mainEntry.file}" defer></script>`
-
-    return tags
+  return tags;
 }
 
-/*
-Funcion registradora del helper de Handlebars
-*/
-export function registerViteHelper(){
-    hbs.registerHelper('viteAssets', ()=> new hbs.SafeString(viteAssets())) //sanitizando la salida del helper
+/**
+ * Registra el helper de Vite en Handlebars
+ */
+export function registerViteHelper(hbs) {
+  hbs.registerHelper("viteAssets", function () {
+    return new hbs.SafeString(viteAssets());
+  });
 }

@@ -16,15 +16,11 @@ import { fileURLToPath } from 'node:url';
  
  
 //importa las rutas de la aplicacion
-// import homeRouter from '#routes/index.js'
-import routes  from '#routes/index.js';
-import usersRouter from '#routes/users.js'
-//importando el registrador del helper
-//importando la funciona de configuracion de hbs
-import configureHandlebars from './lib/handlebars.js';
-import logger from './lib/winston.js'
- 
-const {homeRouter, diagRouter} = routes
+import { homeRouter, diagnosticsRouter } from '#routes/index.js';
+import usersRouter from '#routes/users.js';
+//importando la funcion de configuracion de hbs
+import { configureHandlebars } from './lib/handlebars.js';
+import logger from './lib/winston.js';
  
 //creando backend
 logger.info("🔨 creando backend")
@@ -69,7 +65,7 @@ logger.info("🛤️  registrando rutas")
 app.use('/', homeRouter);
 //se enruta solo si estamos en modo desarrollo
 if(process.env.NODE_ENV !== 'production'){
-  app.use('/', diagRouter)
+  app.use('/', diagnosticsRouter);
 }
  
 app.use('/users', usersRouter);

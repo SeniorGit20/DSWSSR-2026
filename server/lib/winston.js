@@ -1,43 +1,118 @@
-//importanto el core de winstonm
-import winston, {format} from 'winston'
-import path from 'node:path'
-import fs from 'node:fs'
-import DailyRotateFile from 'winston-daily-rotate-file';
+// Importando el core de winston
+// y la función format de winston
+import winston, { format } from "winston";
+import path from "path";
+import fs from "fs";
+// Transport para rotación diaria de archivos (se instala como dependencia)
+import DailyRotateFile from "winston-daily-rotate-file";
 
-//desestructurar funciones utiles de format
-const {combine,timestamp,label,printf,colorize,prettyPrint}=
-format
+// Se desestructuran funciones para realizar la
+// composición del formato
+const { combine, timestamp, label, printf, colorize, prettyPrint } = format;
 
-//creando variable del directorio raiz
+// Creando variable del directorio raiz
 const __rootdir = path.resolve(process.cwd());
 
-//creando directorio de Logs
-const logsDir= path.join(__rootdir,"logs");
-if(!fs.existsSync(logsDir)){
-  fs.mkdirSync(logsDir,{recursive:true})
+// Directorio de logs en la raiz del proyecto
+const logsDir = path.join(__rootdir, "logs");
+if (!fs.existsSync(logsDir)) {
+  fs.mkdirSync(logsDir, { recursive: true });
 }
 
-//definiendo esquema de colores
-const colors= { 
-  error: 'red',
-  warn: 'yellow',
-  info: 'green',
-  http: 'magenta',
-  debug: 'blue',
-
+// Se define un esquema de colores
+// segun el grado de severidad
+const colors = {
+  error: "red",
+  warn: "yellow",
+  info: "green",
+  http: "magenta",
+  debug: "blue",
 };
 
-// agregando ese esquema de winston
-winston.addColor(colors);
+// Agregando el esquema de colores a Winston
+winston.addColors(colors);
 
-//creando plantillas para los formatos 
+// ==== Se crean las plantillas para los formatos ====
 
-//formato de consola
-const myConsoleformat = combine()
-//colores dek formato
-colorize({all:true}),
-// agregando una etiqueta
-label({label:  :})
+// Formato para la consola
+const myConsoleFormat = combine(
+  // Agregando colores la formato
+  colorize({ all: true }),
+  // Agregando una etiqueta al log
+  label({ label: "📣" }),
+  // Agregando Fecha
+  timestamp({ format: "DD-MM-YYYY HH:mm:ss" }),
+  // Función de impreson
+  printf((info) => `${info.level}: ${info.label}: ${info.timestamp}: ${info.message}`),
+);
 
-//funcion de impresion
-printf((info) => `${info.level} > ${info.label}`)
+// Formato para los archivos (JSON, con timestamp ISO)
+const myFileFormat = combine(
+  // Quitando todo tipo de colorizacion
+  format.uncolorize(),
+  // Agregando fecha (ISO, más útil para máquinas)
+  timestamp(),
+  // Salida en JSON para facilitar parsing/ingest
+  format.json(),
+);
+
+// Creando el objeto de opciones para cada transporte
+const options = {
+  errorFile: {
+    level: "error",
+    filename: path.join(__rootdir, "logs", "error.log"),
+    maxsize: 5242880, // 5MB
+    maxFiles: 5,
+    format: myFileFormat,
+  },
+  console: {
+    level: "debug",
+    handleExceptions: true,
+    format: myConsoleFormat,
+  },
+  readableFile: {
+    filename: path.join(logsDir, "app-readable.log"),
+    level: "info",
+    format: combine(
+      format.uncolorize(),
+      timestamp({ format: "DD-MM-YYYY HH:mm:ss" }),
+      prettyPrint(),
+    ),
+    maxsize: 5242880,
+    maxFiles: 5,
+  },
+  dailyRotateFile: {
+    filename: path.join(logsDir, "app-%DATE%.log"),
+    datePattern: "YYYY-MM-DD",
+    zippedArchive: true,
+    maxSize: "20m",
+    maxFiles: "14d",
+    level: "info",
+    format: myFileFormat,
+  },
+};
+
+// Se crea instancia de logger
+const logger = winston.createLogger({
+  transports: [
+    // Log principal con rotación por fecha (ej: app-2026-03-05.log)
+    new DailyRotateFile(options.dailyRotateFile),
+    // Archivo legible por humanos
+    new winston.transports.File(options.readableFile),
+    // Error en archivo separado
+    new winston.transports.File(options.errorFile),
+    // Consola para desarrollo (colores y formato legible)
+    new winston.transports.Console(options.console),
+  ],
+  // Captura excepciones y promesas rechazadas en archivos separados
+  exceptionHandlers: [
+    new winston.transports.File({ filename: path.join(logsDir, "exceptions.log") }),
+  ],
+  rejectionHandlers: [
+    new winston.transports.File({ filename: path.join(logsDir, "rejections.log") }),
+  ],
+  exitOnError: false, // No finaliza en excepciones no manejadas
+});
+
+// Por ultimo exportamos el logger
+export default logger;

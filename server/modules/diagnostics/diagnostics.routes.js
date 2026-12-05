@@ -22,7 +22,7 @@ if(process.env.NODE_ENV !== "production"){
   diagRouter.get('/test-exception', testException)
   //prueba de la rejection
   // GET /test-rejection
-  diagRouter.get('/*test-rejection', testRejection)
+  diagRouter.get('/test-rejection', testRejection)
 }
 
 export default diagRouter;
