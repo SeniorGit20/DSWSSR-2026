@@ -15,9 +15,8 @@ import { fileURLToPath } from 'node:url';
  
  
  
-//importa las rutas de la aplicacion
-import { homeRouter, diagnosticsRouter } from '#routes/index.js';
-import usersRouter from '#routes/users.js';
+// Importamos la función para agregar rutas a la aplicación
+import { addRoutes } from '#routes/index.js';
 //importando la funcion de configuracion de hbs
 import { configureHandlebars } from './lib/handlebars.js';
 import logger from './lib/winston.js';
@@ -62,13 +61,8 @@ app.use(express.static(path.join(__dirname, '..','public')));
  
 //registrando rutas
 logger.info("🛤️  registrando rutas")
-app.use('/', homeRouter);
-//se enruta solo si estamos en modo desarrollo
-if(process.env.NODE_ENV !== 'production'){
-  app.use('/', diagnosticsRouter);
-}
- 
-app.use('/users', usersRouter);
+// Agregamos las rutas utilizando la función addRoutes
+addRoutes(app);
  
 // catch 404 and forward to error handler
 app.use((_req, _res, _next) => {
