@@ -6,7 +6,7 @@
   "scripts": {
     "start": "NODE_ENV=production node ./server/bin/www.js",
     "dev": "DEBUG=dswssr-2026:* nodemon ./server/bin/www.js",
-    "dev:vite": "vite",
+    "dev:vite": "vite --host",
     "dev:all": "concurrently \"npm run dev\" \"npm run dev:vite\"",
     "build": "vite build",
     "preview": "npm run build && npm start",
@@ -32,6 +32,7 @@
     "@eslint/js": "^10.0.1",
     "@tailwindcss/vite": "^4.3.3",
     "concurrently": "^10.0.5",
+    "daisyui": "^5.8.3",
     "eslint": "^8.57.1",
     "eslint-config-airbnb-base": "^15.0.0",
     "eslint-config-prettier": "^10.1.8",

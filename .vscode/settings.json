@@ -6,5 +6,9 @@
   "editor.detectIndentation": false,
   "editor.codeActionsOnSave": {
     "source.fixAll.eslint": "always"
+  },
+    "css.lint.unknownAtRules": "ignore",
+      "remote.portsAttributes": {
+    "5173": { "onAutoForward": "silent" }
   }
 }
